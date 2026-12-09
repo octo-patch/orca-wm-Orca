@@ -95,6 +95,7 @@ class ApiJudgesTest(unittest.TestCase):
     def test_direct_current_and_explicit_legacy_requests_preserve_endpoint_overrides(self):
         for alias, model in [
             ("minimax-m3.1-flash", "MiniMax-M3.1-Flash"),
+            ("minimax-m4", "MiniMax-M4"),
             ("minimax-m3", "MiniMax-M3"),
             ("minimax-m2.7", "MiniMax-M2.7"),
         ]:
@@ -124,10 +125,10 @@ class ApiJudgesTest(unittest.TestCase):
                 self.assertEqual(self.run_judge(config, option), 0)
                 self.assertEqual([json.loads(r.content)["model"] for r in self.requests], [
                     "doubao-seed-2-0-pro", "gemini-3.1-pro-preview", "gpt-5.4-high",
-                    "MiniMax-M3.1-Flash", "MiniMax-M3",
+                    "MiniMax-M3.1-Flash", "MiniMax-M4", "MiniMax-M3",
                 ])
                 self.assertEqual(local.call_count, int(option == "--all-models"))
-                for request, model in zip(self.requests[-2:], ["MiniMax-M3.1-Flash", "MiniMax-M3"]):
+                for request, model in zip(self.requests[-3:], ["MiniMax-M3.1-Flash", "MiniMax-M4", "MiniMax-M3"]):
                     self.assert_request(request, model, "https://api.minimax.io/v1")
 
     def test_flash_rejects_unverified_aggregator_before_any_request(self):
@@ -138,8 +139,9 @@ class ApiJudgesTest(unittest.TestCase):
                 config = {"aihubmix": {"api_key": "offline-test-key"}}
                 if key:
                     config["minimax"] = {"api_key": key}
-                with self.subTest(mode=mode, key=key), self.assertRaisesRegex(ValueError, "requires a valid"):
-                    self.run_judge(config, "--model", "minimax-m3.1-flash", "--provider-mode", mode)
+                for alias in ("minimax-m3.1-flash", "minimax-m4"):
+                    with self.subTest(alias=alias, mode=mode, key=key), self.assertRaisesRegex(ValueError, "requires a valid"):
+                        self.run_judge(config, "--model", alias, "--provider-mode", mode)
         self.assertEqual(self.requests, [])
 
     def test_existing_aggregator_and_default_judge_requests_are_preserved(self):

@@ -34,6 +34,7 @@ API_JUDGE_MODEL_ALIASES = {
     "gpt5.4": "gpt-5.4-high",
     "doubao2.0": "doubao-seed-2-0-pro",
     "minimax-m3.1-flash": "MiniMax-M3.1-Flash",
+    "minimax-m4": "MiniMax-M4",
     "minimax-m3": "MiniMax-M3",
 }
 
@@ -48,6 +49,7 @@ JUDGE_ALIAS_PROVIDER = {
     "gpt5.4": "openai",
     "doubao2.0": "doubao",
     "minimax-m3.1-flash": "minimax",
+    "minimax-m4": "minimax",
     "minimax-m3": "minimax",
     "minimax-m2.7": "minimax",
 }
@@ -72,6 +74,7 @@ JUDGE_ALIAS_OFFICIAL_MODEL_ID = {
     "gpt5.4": "gpt-5.4-high",
     "doubao2.0": "doubao-seed-2-0-pro",
     "minimax-m3.1-flash": "MiniMax-M3.1-Flash",
+    "minimax-m4": "MiniMax-M4",
     "minimax-m3": "MiniMax-M3",
     "minimax-m2.7": "MiniMax-M2.7",
 }
@@ -83,7 +86,7 @@ LOCAL_JUDGE_ALIASES = frozenset({GEMMA4_JUDGE_ALIAS})
 # Preserve the existing order of other providers; recommend Flash first for MiniMax.
 ACTIVE_API_JUDGE_ALIASES = sorted(
     alias for alias in API_JUDGE_MODEL_ALIASES if JUDGE_ALIAS_PROVIDER[alias] != "minimax"
-) + ["minimax-m3.1-flash", "minimax-m3"]
+) + ["minimax-m3.1-flash", "minimax-m4", "minimax-m3"]
 ALL_JUDGE_ALIASES = ACTIVE_API_JUDGE_ALIASES + sorted(LOCAL_JUDGE_ALIASES)
 JUDGE_SCORES_MD_ALIAS_ORDER = [
     GEMMA4_JUDGE_ALIAS, *ACTIVE_API_JUDGE_ALIASES, *LEGACY_API_JUDGE_MODEL_ALIASES
@@ -187,11 +190,11 @@ def resolve_alias_route(
     provider = JUDGE_ALIAS_PROVIDER[alias]
 
     # Flash's aggregator model ID and availability have not been verified.
-    if alias == "minimax-m3.1-flash" and (
+    if alias in {"minimax-m3.1-flash", "minimax-m4"} and (
         provider_mode == "aihubmix" or not has_valid_official_key(provider, env_config)
     ):
         raise ValueError(
-            "minimax-m3.1-flash requires a valid [minimax] api_key and auto or "
+            f"{alias} requires a valid [minimax] api_key and auto or "
             "official routing; its aihubmix route is not supported"
         )
 
