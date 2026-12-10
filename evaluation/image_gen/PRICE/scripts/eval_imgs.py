@@ -33,8 +33,8 @@ API_JUDGE_MODEL_ALIASES = {
     "gemini3.1": "gemini-3.1-pro-preview",
     "gpt5.4": "gpt-5.4-high",
     "doubao2.0": "doubao-seed-2-0-pro",
-    "minimax-m3.1-flash": "MiniMax-M3.1-Flash",
-    "minimax-m4": "MiniMax-M4",
+    "minimax-m3.1-flash": "minimax-m3.1-flash",
+    "minimax-m4": "minimax-m4",
     "minimax-m3": "MiniMax-M3",
 }
 
@@ -188,15 +188,6 @@ def resolve_alias_route(
         raise ValueError(f"invalid provider_mode: {provider_mode!r}")
 
     provider = JUDGE_ALIAS_PROVIDER[alias]
-
-    # Flash's aggregator model ID and availability have not been verified.
-    if alias in {"minimax-m3.1-flash", "minimax-m4"} and (
-        provider_mode == "aihubmix" or not has_valid_official_key(provider, env_config)
-    ):
-        raise ValueError(
-            f"{alias} requires a valid [minimax] api_key and auto or "
-            "official routing; its aihubmix route is not supported"
-        )
 
     if provider_mode == "official":
         if not has_valid_official_key(provider, env_config):
@@ -911,11 +902,10 @@ def parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
         choices=PROVIDER_MODE_CHOICES,
         default="auto",
         help="How to route API judges (default: auto). auto: use a provider's official "
-        "API (see env.toml [openai]/[gemini]/[doubao]) when a valid key is configured "
+        "API when a valid key is configured "
         "for that judge's provider, else fall back to [aihubmix]. official: require an "
         "official key for every judge run. aihubmix: always use the aihubmix aggregator, "
-        "ignoring any configured official provider tables. MiniMax Flash requires "
-        "[minimax] credentials and auto or official mode.",
+        "ignoring any configured official provider tables.",
     )
     parser.add_argument(
         "--eval-prompt",

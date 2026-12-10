@@ -131,18 +131,27 @@ class ApiJudgesTest(unittest.TestCase):
                 for request, model in zip(self.requests[-3:], ["MiniMax-M3.1-Flash", "MiniMax-M4", "MiniMax-M3"]):
                     self.assert_request(request, model, "https://api.minimax.io/v1")
 
-    def test_flash_rejects_unverified_aggregator_before_any_request(self):
-        for mode in ("auto", "official", "aihubmix"):
-            for key in (None, "YOUR_MINIMAX_API_KEY", "offline-test-key"):
-                if key == "offline-test-key" and mode != "aihubmix":
-                    continue
-                config = {"aihubmix": {"api_key": "offline-test-key"}}
-                if key:
-                    config["minimax"] = {"api_key": key}
-                for alias in ("minimax-m3.1-flash", "minimax-m4"):
-                    with self.subTest(alias=alias, mode=mode, key=key), self.assertRaisesRegex(ValueError, "requires a valid"):
-                        self.run_judge(config, "--model", alias, "--provider-mode", mode)
-        self.assertEqual(self.requests, [])
+    def test_minimax_gateway_routes_use_the_published_ids_and_credentials(self):
+        gateway = {"aihubmix": {"api_key": "offline-gateway"}}
+        for alias in ("minimax-m3.1-flash", "minimax-m4"):
+            for mode, official in (("aihubmix", "offline-direct"), ("auto", "YOUR_MINIMAX_API_KEY")):
+                with self.subTest(alias=alias, mode=mode):
+                    config = {**gateway, "minimax": {"api_key": official}}
+                    self.assertEqual(self.run_judge(config, "--model", alias, "--provider-mode", mode), 0)
+                    request = self.requests[-1]
+                    self.assert_request(request, alias, eval_imgs.API_BASE_URL)
+                    self.assertEqual(request.headers["authorization"], "Bearer offline-gateway")
+                    saved = json.loads((self.output / f"eval_results.0601.{alias}.json").read_text())
+                    self.assertEqual((saved["route"], saved["model"]), ("aihubmix", alias))
+            with self.subTest(alias=alias), self.assertRaisesRegex(ValueError, "requires a valid"):
+                self.run_judge(gateway, "--model", alias, "--provider-mode", "official")
+
+    def test_bulk_gateway_judging_reaches_m4_without_a_minimax_key(self):
+        self.assertEqual(self.run_judge({"aihubmix": {"api_key": "offline-gateway"}}, "--all-api-models"), 0)
+        models = [json.loads(request.content)["model"] for request in self.requests]
+        self.assertIn("minimax-m3.1-flash", models)
+        index = models.index("minimax-m4")
+        self.assert_request(self.requests[index], "minimax-m4", eval_imgs.API_BASE_URL)
 
     def test_existing_aggregator_and_default_judge_requests_are_preserved(self):
         config = {"aihubmix": {"api_key": "offline-test-key"}}
